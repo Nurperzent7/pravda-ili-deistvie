@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Правда или действие</title>
+<meta name="claude:search" content="Игра «Правда или действие» для компании до 30 коллег на большом экране, с вопросами про работу и офис. Ведущий крутит бутылку в кругу рисованных персонажей, игрок выбирает правду или действие, и весь экран становится синей или жёлтой карточкой с заданием. Есть таймер, звёзды, итоги круга, выбор числа игроков от 2 до 30, свои имена и вопросы. Truth or dare, бутылочка, party game.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@500;700;800&family=Unbounded:wght@700;900&display=swap">
+<style>
+/* Малиновый пол, синяя правда, жёлтое действие. Одна палитра для обеих тем. */
+:root{color-scheme:light;--floor:#c2183f;--deep:#8d0b2c;--ink:#2b0512;--blue:#1748d1;--sun:#ffc81f;--peach:#ffd9c7;
+--big:Unbounded,"Arial Black",sans-serif;--txt:"Golos Text",Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--floor);color:#fff;font:500 16px/1.4 var(--txt);overflow:hidden}
+h1,h2,p{margin:0}
+button{font:700 16px/1.2 var(--txt);color:inherit;background:none;border:0;cursor:pointer;min-height:44px;border-radius:14px;padding:10px 16px;touch-action:manipulation}
+button:focus-visible,textarea:focus-visible{outline:4px solid #fff;outline-offset:3px;box-shadow:0 0 0 3px var(--ink)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{height:100%;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:6px 16px;padding:10px clamp(16px,2.5vw,40px) 0}
+header h1{font:900 clamp(16px,2.4vw,24px)/1.1 var(--big)}
+#prog{font-weight:700;font-size:clamp(15px,1.5vw,24px)}
+header nav{margin-left:auto;display:flex;gap:6px}
+header nav button{font-size:clamp(16px,1.15vw,24px);display:flex;align-items:center;gap:8px;background:var(--deep)}
+header nav button:hover{background:#6f0721}
+header svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media(max-width:1000px){header nav span{display:none}header nav button{padding:10px 11px}}
+@media(max-width:560px){header{flex-wrap:wrap}header h1{flex:1 0 100%;font-size:19px}}
+#stage{flex:1;position:relative;min-height:0;margin:4px 0;background:radial-gradient(closest-side ellipse at 50% 50%,#8d0b2c 0 60%,#a81138 60.3% 82%,#b51539 82.3% 97%,transparent 97.3%)}
+#bits{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.word{position:absolute;top:50%;transform:translate(-50%,-50%);font:900 60px/1 var(--big);pointer-events:none;white-space:nowrap}
+#wt{color:#8db0ff}#wd{color:var(--sun)}
+#table{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:0;border-radius:50%}
+#table svg{width:100%;height:100%;display:block;overflow:visible}
+.seat{position:absolute;transform:translate(-50%,-50%);padding:0;min-height:0;border-radius:18px;display:block;text-align:center;transition:transform .15s}
+.seat svg{display:block;margin:auto;overflow:visible}
+.seat b{display:block;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat.done svg{opacity:.42}.seat.done b{opacity:.75}
+.seat.hot{transform:translate(-50%,-50%) scale(1.16);z-index:3}
+.seat.hot b{width:fit-content;max-width:100%;margin:auto;padding:0 .5em;background:var(--sun);color:var(--ink);border-radius:8px}
+.seat i{position:absolute;top:0;left:62%;background:var(--sun);color:var(--ink);font:800 clamp(13px,1.2vw,20px)/1 var(--txt);padding:4px 7px;border-radius:99px}
+footer{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:0 clamp(16px,2.5vw,40px) clamp(12px,2vh,26px)}
+#spin{background:var(--sun);color:var(--ink);font:900 clamp(17px,2vw,32px)/1.1 var(--big);padding:.75em 1.4em;border-radius:99px;box-shadow:0 6px 0 #b27a00}
+#spin:active{transform:translateY(5px);box-shadow:0 1px 0 #b27a00}
+#spin:disabled{opacity:.55;cursor:default}
+#undo{font-size:clamp(16px,1.15vw,24px);justify-self:start;background:var(--deep)}
+#hint{justify-self:end;text-align:right;font-size:clamp(15px,1.15vw,24px)}
+@media(max-width:760px){#hint{display:none}footer{grid-template-columns:auto 1fr}#spin{justify-self:stretch;padding-inline:.6em}}
+</style>
+<div id="app">
+ <header>
+  <h1 id="ttl">Правда или действие</h1>
+  <p id="prog" aria-live="polite"></p>
+  <nav>
+   <button id="bset" aria-label="Игроки и вопросы"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-5 3-7 7-7M14 20l7-7-3-3-7 7v3z"/></svg><span>Игроки и вопросы</span></button>
+   <button id="bres" aria-label="Итоги"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.200l-5.600 3.100 1.200-6.300L3 9.600l6.300-.8z"/></svg><span>Итоги</span></button>
+   <button id="bsnd" aria-label="Звук" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wav" d="M17 9c1.500 2 1.500 4 0 6M20 6c3 4 3 8 0 12"/><path id="mut" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+   <button id="bful" aria-label="На весь экран"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>На весь экран</span></button>
+  </nav>
+ </header>
+ <main id="stage">
+  <svg id="bits" aria-hidden="true"></svg>
+  <span class="word" id="wt" aria-hidden="true">Правда</span><span class="word" id="wd" aria-hidden="true">Действие</span>
+  <button id="table" aria-label="Крутить бутылку">
+   <svg viewBox="-100 -100 200 200" aria-hidden="true">
+    <defs><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1fb5b0"/><stop offset="1" stop-color="#0a6c7c"/></linearGradient>
+    <path id="bt" d="M-72-14q0-9 9-9H8C24-23 28-9 42-9H70V9H42C28 9 24 23 8 23H-63q-9 0-9-9z"/></defs>
+    <circle cx="3" cy="7" r="97" fill="#5e061d"/><circle r="97" fill="#e79a7d"/><circle r="91" fill="#ffd9c7"/><path d="M-91 0A91 91 0 0 1 0-91 97 97 0 0 0-91 0z" fill="#fff" opacity=".6"/>
+    <circle r="70" fill="none" stroke="#f3b79f" stroke-width="2"/><circle r="50" fill="none" stroke="#f3b79f" stroke-width="2"/>
+    <g transform="translate(4 8)"><g id="bs"><use href="#bt" fill="#e09a80"/><rect x="68" y="-10" width="13" height="20" rx="3" fill="#e09a80"/></g></g>
+    <g id="bb"><use href="#bt" fill="url(#gl)"/><path d="M-64-17H8C20-17 26-4 42-4" fill="none" stroke="#b9fff4" stroke-width="4" stroke-linecap="round" opacity=".75"/><rect x="-50" y="-23" width="42" height="46" fill="#ffc81f"/><rect x="-50" y="12" width="42" height="11" fill="#e8a600"/><circle cx="-29" cy="-3" r="9" fill="#c2183f"/><rect x="68" y="-10" width="13" height="20" rx="3" fill="#c2183f"/><rect x="68" y="3" width="13" height="7" rx="3" fill="#8d0b2c"/></g>
+   </svg>
+  </button>
+  <div id="seats"></div>
+ </main>
+ <footer>
+  <button id="undo" hidden>Отменить ход</button>
+  <button id="spin" style="grid-column:2">Крутить бутылку</button>
+  <p id="hint">Пробел или кликер: крутить</p>
+ </footer>
+</div>
+
+<style>
+.over{position:fixed;inset:0;z-index:10;overflow:auto;display:flex;flex-direction:column;animation:in .35s ease-out}
+@keyframes in{from{transform:translateY(100%)}}
+@keyframes pop{from{transform:scale(.4)}60%{transform:scale(1.08)}}
+#pick{background:var(--floor)}
+#pick .who{display:flex;align-items:center;justify-content:center;gap:clamp(12px,3vw,48px);padding:clamp(16px,3vh,40px) 16px;flex-wrap:wrap}
+#pick .who svg{width:clamp(90px,21vh,240px);animation:pop .5s;overflow:visible}
+#pick h2{font:900 clamp(28px,6vw,96px)/1.05 var(--big);overflow-wrap:anywhere;text-align:center}
+.two{flex:1;display:grid;grid-template-columns:1fr 1fr;min-height:260px}
+.two button{border-radius:0;font:900 clamp(20px,4.6vw,84px)/1.05 var(--big);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25em;padding:12px}
+.two button:focus-visible{outline-offset:-12px}
+.two big{font-size:clamp(90px,26vh,300px);line-height:.95;transition:transform .2s}
+.two button:hover big{transform:scale(1.12) rotate(-6deg)}
+#go-t{background:var(--blue)}#go-d{background:var(--sun);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+#pick .row{padding:12px 16px;background:var(--deep)}#pick .row button{font-size:clamp(16px,1.4vw,26px)}#pick .row button:hover{background:#6f0721}
+
+#card{background:var(--blue);--on:#fff;--off:#0d2f96;color:var(--on)}
+#card.d{background:var(--sun);--on:#2b0512;--off:#eda900}
+#card .top{display:flex;align-items:center;gap:clamp(10px,1.6vw,28px);padding:clamp(12px,2.5vh,30px) clamp(16px,4vw,72px)}
+#card .top svg{width:clamp(56px,13vh,140px);flex:none;overflow:visible}
+#card .top b{font:900 clamp(20px,3.2vw,54px)/1.1 var(--big);overflow-wrap:anywhere}
+#card .top p{font-size:clamp(16px,1.8vw,30px);font-weight:700}
+#card .mid{flex:1 0 auto;position:relative;display:flex;flex-direction:column;justify-content:center;gap:clamp(14px,3vh,36px);padding:12px clamp(16px,4vw,72px)}
+#card .mark{position:absolute;right:3vw;top:50%;transform:translateY(-50%) rotate(8deg);font:900 min(54vh,40vw)/.8 var(--big);color:var(--off);opacity:.55;pointer-events:none}
+#q{position:relative;font:800 clamp(28px,5.2vw,92px)/1.12 var(--txt);max-width:19em;text-wrap:balance}
+#mate{position:relative;display:flex;align-items:center;gap:14px;font:800 clamp(19px,2.4vw,42px)/1.2 var(--txt)}
+#mate svg{width:clamp(48px,9vh,100px);overflow:visible}
+#card .bot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px clamp(16px,4vw,72px) clamp(16px,3vh,34px)}
+#card .bot button{background:var(--off);font-size:clamp(16px,1.4vw,24px);padding:.7em 1.1em}
+#card #ok{background:var(--on);color:var(--blue);font-family:var(--big);font-weight:900;margin-left:auto}
+#card.d #ok{color:var(--sun)}
+#time{font:900 clamp(26px,3.4vw,60px)/1 var(--big);min-width:2.2em;font-variant-numeric:tabular-nums}
+#bar{height:14px;background:var(--off)}#bar i{display:block;height:100%;width:100%;background:var(--on);transform-origin:0 50%}
+@media(max-width:600px){#card #ok{margin:0;flex:1 0 100%;order:-1}#card .bot button{flex:1 1 auto;padding:.7em .6em}#pick .who svg{width:96px}}
+
+#end{background:var(--sun);color:var(--ink);padding:clamp(18px,4vh,48px) clamp(16px,4vw,72px);gap:clamp(16px,3vh,32px)}
+#end h2{font:900 clamp(28px,4.6vw,76px)/1.05 var(--big);text-align:center}
+#rank{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(10px,2vh,24px) 10px;flex:1;align-content:center;padding:0;margin:0;list-style:none}
+#rank li{width:max(92px,calc(100%/var(--c,6) - 10px));text-align:center;font-weight:700;font-size:clamp(15px,1.4vw,25px)}
+#rank svg{width:clamp(56px,11vh,120px);display:block;margin:0 auto 4px;overflow:visible}
+#rank span{display:block;overflow-wrap:anywhere}#rank em{font:900 1.15em/1.2 var(--big)}
+#rank .win em{background:var(--floor);color:#fff;border-radius:99px;padding:.1em .7em}
+#end button{background:var(--ink);color:#fff;padding:14px 22px;font-size:clamp(16px,1.4vw,24px)}
+#end button.alt{background:#eda900;color:var(--ink)}
+
+dialog{border:0;border-radius:24px;padding:clamp(18px,3vw,32px);width:min(720px,calc(100vw - 24px));max-height:92vh;background:#fff;color:var(--ink);overflow:auto}
+dialog::backdrop{background:#3a0315cc}
+dialog h2{font:900 clamp(22px,3vw,30px)/1.1 var(--big);margin-bottom:14px}
+dialog [role=tablist]{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+dialog [role=tab]{background:#f8dbe1}dialog [aria-selected=true]{background:var(--floor);color:#fff}
+dialog textarea{width:100%;height:min(44vh,430px);font:500 17px/1.6 var(--txt);color:var(--ink);background:#fff6f4;border:2px solid #d98a9c;border-radius:14px;padding:12px 14px;resize:vertical}
+#cnt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px;font-weight:700;font-size:18px}#cnt button{width:52px;height:52px;padding:0;font-size:28px;background:var(--floor);color:#fff}#cnt button:disabled{opacity:.35;cursor:default}#cnt input{width:84px;height:52px;text-align:center;font:900 24px/1 var(--big);color:var(--ink);background:#fff6f4;border:2px solid #d98a9c;border-radius:14px;appearance:textfield;-moz-appearance:textfield}#cnt input::-webkit-inner-spin-button{display:none}#cnt input:focus-visible{outline:4px solid var(--blue);outline-offset:2px}#cnt small{font-size:15px;font-weight:500}
+#note{margin:8px 0 14px;font-size:15px}#note.bad{color:#b00020;font-weight:700}
+dialog .row{justify-content:flex-start}dialog .row button{background:#f8dbe1}dialog .row #save{background:var(--floor);color:#fff}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:14px;z-index:30;font-weight:700;text-align:center;max-width:calc(100vw - 32px)}
+#conf{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:20}
+#conf i{position:absolute;top:-30px;width:14px;height:22px;animation:fall 2.6s linear forwards}
+@keyframes fall{to{transform:translate(var(--x),110vh) rotate(var(--r))}}
+</style>
+
+<section class="over" id="pick" hidden aria-label="Выбор">
+ <div class="who"><span id="pf"></span><h2 id="pn"></h2></div>
+ <div class="two"><button id="go-t"><big aria-hidden="true">?</big>Правда</button><button id="go-d"><big aria-hidden="true">!</big>Действие</button></div>
+ <div class="row"><button id="back">Назад в круг</button><button id="again">Крутить ещё раз</button><button id="fate">Пусть решит случай</button></div>
+</section>
+<section class="over" id="card" hidden aria-label="Задание">
+ <div class="top"><span id="cf"></span><div><p id="ck"></p><b id="cn"></b></div></div>
+ <div class="mid"><span class="mark" id="mk" aria-hidden="true"></span><p id="q" aria-live="assertive"></p><p id="mate"></p></div>
+ <div class="bot"><button id="t30">30 сек</button><button id="t60">60 сек</button><span id="time" role="timer"></span><button id="ok">Выполнено</button><button id="swap">Другое задание</button><button id="pass">Пас</button></div>
+ <div id="bar"><i></i></div>
+</section>
+<section class="over" id="end" hidden aria-label="Итоги">
+ <h2 id="eh"></h2><ol id="rank"></ol>
+ <div class="row"><button id="next"></button><button id="zero" class="alt">Начать с нуля</button></div>
+</section>
+<dialog id="dlg" aria-labelledby="dh">
+ <h2 id="dh">Игроки и вопросы</h2>
+ <div role="tablist"><button role="tab" data-k="p">Игроки</button><button role="tab" data-k="t">Правда</button><button role="tab" data-k="d">Действия</button></div>
+ <div id="cnt"><label for="num">Сколько игроков</label><button id="less" aria-label="Убрать игрока">−</button><input id="num" type="number" inputmode="numeric" min="2" max="30"><button id="more" aria-label="Добавить игрока">+</button><small>от 2 до 30</small></div>
+ <textarea id="area" spellcheck="false" aria-describedby="note"></textarea>
+ <p id="note"></p>
+ <div class="row"><button id="save">Сохранить</button><button id="close">Закрыть</button><button id="def">Вернуть исходный список</button></div>
+</dialog>
+<div id="conf" aria-hidden="true"></div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+{
+const T=`Какая рабочая привычка выдаёт тебя с головой?
+Каким было твоё первое впечатление о коллеге справа?
+Что ты на самом деле делаешь первые десять минут рабочего дня?
+Какое твоё сообщение однажды ушло не в тот чат?
+С кем из коллег ты поменяешься работой на один день и почему?
+Какую фразу из рабочих писем ты больше не можешь видеть?
+Какой рабочий провал ты теперь вспоминаешь со смехом?
+Мы снимаем фильм про ограбление банка. Кого из коллег ты берёшь в команду и на какую роль?
+Чему тебя научил кто-то из сидящих здесь?
+Какая твоя победа этого года прошла незамеченной? Расскажи о ней сейчас.
+Какое совещание этого года можно было заменить одним сообщением?
+Какой была твоя самая первая работа?
+Кем тебе хотелось стать в детстве и похоже ли это на твою работу?
+Какая самая странная вещь лежит у тебя на рабочем столе?
+Какая чужая еда в общем холодильнике тебя искушала?
+Какую задачу ты всегда откладываешь до последнего?
+Какое правило ты введёшь, если станешь директором на один день?
+Как ты изображаешь внимание, когда на созвоне скучно?
+Какую песню стоит сделать гимном нашей команды?
+Как назывался бы сериал о нашем офисе?
+Какой рабочий звонок ты запомнишь на всю жизнь?
+К кому из коллег ты пойдёшь за советом, если всё пропало?
+Какой талант ты скрываешь от коллег?
+За что ты хочешь сказать спасибо кому-то в этой комнате?
+Какой рабочий термин до сих пор остаётся для тебя загадкой?
+Сколько вкладок открыто у тебя в браузере и какая из них самая старая?
+Что ты делаешь, когда в выходной замечаешь коллегу в магазине?
+Какой у тебя ритуал перед важной встречей?
+Чего тебе лучше не говорить до первой чашки кофе?
+Какую фразу ты повторяешь так часто, что её знает весь офис?
+Какую песню ты поёшь, когда никто не слышит?
+Какой фильм или сериал ты любишь, но стесняешься признаться?
+Какую самую странную еду тебе довелось попробовать?
+Какое прозвище у тебя было в детстве?
+Чего ты боишься, хотя знаешь, что это глупо?
+Какой самый нелепый совет тебе давали?
+Какое блюдо у тебя получается хуже всего?
+Завтра ты выигрываешь миллиард. Придёшь ли ты в понедельник на работу?
+Сколько будильников ты ставишь утром и на каком встаёшь?
+Какую суперспособность ты выберешь для своей работы?
+За какую моду прошлых лет тебе сейчас стыдно?
+Какой была твоя самая неудачная стрижка?
+Какое обещание себе ты нарушаешь каждый январь?
+Что в последний раз рассмешило тебя до слёз?
+Какой день этого года тебе хочется прожить ещё раз?`.split('\n');
+const D=`Попроси отпуск так, будто это финал трагедии.
+Изобрази по-доброму любого из коллег за работой. Зал угадывает, кто это.
+Проведи срочное совещание на тему «Кто съел последнее печенье».
+Продай залу обычную ручку за 30 секунд.
+Скажи «Коллеги, высылаю файл» как признание в любви.
+Спой «Высылаю повторно, файл во вложении» как оперную арию.
+Изобрази принтер, который зажевал бумагу.
+Покажи жестами профессию, которую тебе шепнёт ведущий. Зал угадывает.
+Скажи тост, в котором есть слова «дедлайн», «пингвин» и «любовь».
+Сделай комплименты пятерым коллегам подряд. Повторяться нельзя.
+Представь залу соседа слева как лауреата Нобелевской премии.
+Получи премию «Сотрудник тысячелетия» и произнеси речь. Обязательно поблагодари кофемашину.
+Объясни, чем занимается наша компания, как пятилетнему ребёнку.
+Придумай нашей компании рекламу голосом из фильма ужасов.
+Комментируй происходящее в зале как футбольный матч.
+Проведи офисную зарядку для всего зала за 30 секунд.
+Придумай команде девиз и добейся, чтобы все его прокричали.
+Сделай общее селфи со всем залом.
+Проведи экскурсию по этой комнате, будто это музей.
+Рассказывай о своём рабочем дне 30 секунд и ни разу не скажи «я».
+Изобрази пылесос, тостер и кофемашину. Зал угадывает, где что.
+Изобрази животное, которое впервые пришло работать в офис. Животное выбирает зал.
+Произнеси речь президента планеты, который только что отменил понедельники.
+Закрой глаза и узнай трёх коллег по голосу. Они скажут только «привет».
+Нарисуй с закрытыми глазами портрет соседа слева.
+Назови за 20 секунд имена десяти человек в этом зале.
+Прочитай стихотворение голосом автоответчика.
+Танцуй 20 секунд без музыки.
+Научи зал одному танцевальному движению. Все повторяют.
+Запусти в зале волну, как на стадионе.
+Пройди через зал как модель на показе и замри в финальной позе.
+Пройди от стены до стены в замедленной съёмке, будто опаздываешь на работу.
+Сыграй соло на воображаемой гитаре. У тебя 20 секунд.
+Три раза подряд быстро скажи скороговорку про Сашу и шоссе.
+Покажи пять эмоций человека, который читает рабочий чат в выходной.
+Расскажи анекдот. Если никто не засмеялся, расскажи второй.
++ Сыграйте собеседование: один нанимает, другой пришёл устраиваться котом.
++ Сыграйте созвон, на котором у обоих пропадает связь.
++ Придумайте тайное рукопожатие нашей компании из пяти движений и покажите его залу.
++ Один рассказывает новость компании, другой переводит её на язык, которого не существует.
++ Станьте зеркалом: один двигается, другой повторяет.
++ Сыграйте рекламу офисного чайника: один диктор, другой чайник.
++ Устройте дуэль комплиментов: по очереди, без пауз, до первой заминки.
++ Сыграйте двух коллег, которые застряли в лифте и забыли имена друг друга.
++ Спойте песню дуэтом: слово поёт один, следующее слово другой.`.split('\n');
+const N=Array.from({length:18},(_,i)=>'Игрок '+(i+1));
+
+const $=i=>document.getElementById(i),KEY='pid-game-1',calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const rnd=n=>Math.floor(Math.random()*n);
+const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fresh=()=>({v:1,p:N.map(n=>({n,s:0,d:false})),round:1,ph:'idle',cur:-1,kind:'t',q:'',mate:-1,deck:{t:[],d:[]},list:{t:T,d:D},snd:true});
+const good=s=>s&&s.v===1&&Array.isArray(s.p)&&s.p.length>1&&s.list&&s.deck;
+/* у кого сохранён прежний исходный список, тот получает новый; свои правки не трогаем */
+const hash=a=>{let v=0;for(const c of a.join('\n'))v=(Math.imul(v,31)+c.charCodeAt(0))>>>0;return v};
+const renew=s=>{for(const [k,o,n] of [['t',4052673027,T],['d',3587240054,D]])if(hash(s.list[k])===o){s.list[k]=n;s.deck[k]=[]}return s};
+let S=fresh(),prev=null,ang=-35,pos=[],spinning=false;
+
+/* персонажи */
+const COL=[['#ff8a3d','#d95f14'],['#4fc3f7','#1a8fc7'],['#ffe066','#dfae17'],['#ff9ecb','#dd6299'],['#7ee0b5','#35a97b'],['#b8a1ff','#8467dc'],['#fff1e6','#dcb9a8'],['#ff6b5e','#c93528'],['#5c7cfa','#3350c4']];
+const BODY=['M50 14C76 14 88 34 88 60S76 96 50 96 12 86 12 60 24 14 50 14z','M22 24Q50 8 78 24 92 32 88 62 86 96 50 96T12 62Q8 32 22 24z','M50 12C64 12 70 30 80 44 96 68 84 96 50 96S4 68 20 44C30 30 36 12 50 12z'];
+const TOP=[(a,b)=>`<circle cx="24" cy="22" r="13" fill="${b}"/><circle cx="76" cy="22" r="13" fill="${b}"/><circle cx="24" cy="22" r="6" fill="${a}"/><circle cx="76" cy="22" r="6" fill="${a}"/>`,
+(a,b)=>`<path d="M18 40 14 4 42 22zM82 40 86 4 58 22z" fill="${b}"/>`,
+()=>`<path d="M26 26Q10 16 16 0 26 10 40 18zM74 26Q90 16 84 0 74 10 60 18z" fill="#fff4dc"/>`,
+(a,b)=>`<path d="M50 20V2" stroke="${b}" stroke-width="5"/><circle cx="50" cy="0" r="8" fill="#fff"/>`,
+(a,b)=>`<path d="M30 24C18-14 34-20 42 18M70 24C82-14 66-20 58 18" fill="${a}" stroke="${b}" stroke-width="5"/>`,
+()=>`<path d="M26 20 50-20 74 20z" fill="#1748d1"/><path d="M50-20 74 20H56z" fill="#0d2f96"/><circle cx="50" cy="-20" r="7" fill="#fff"/>`];
+const eye=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x+1.5}" cy="${y+1}" r="${r*.52}" fill="#2b0512"/><circle cx="${x-.5}" cy="${y-1.500}" r="${r*.18}" fill="#fff"/>`;
+const EYE=[eye(35,48,11)+eye(65,48,11),eye(50,44,17),eye(33,50,9)+eye(66,46,13),'<g fill="none" stroke="#2b0512" stroke-width="5" stroke-linecap="round"><path d="M26 50q8-10 16 0M58 50q8-10 16 0"/></g>'];
+const MOU=['<path d="M32 68H68Q66 88 50 88T32 68z" fill="#5e061d"/><path d="M40 82q10-7 20 0-10 9-20 0z" fill="#ff7b8f"/>','<path d="M36 72q14 14 28 0" fill="none" stroke="#2b0512" stroke-width="5" stroke-linecap="round"/>','<path d="M30 70H70Q66 84 50 84T30 70z" fill="#5e061d"/><path d="M36 70h9v7h-9zM55 70h9v7h-9z" fill="#fff"/>','<ellipse cx="50" cy="76" rx="8" ry="9" fill="#5e061d"/>'];
+let uid=0;
+const face=(i,w)=>{const [a,b]=COL[i%9],p=BODY[(i+(i/9|0))%3],id='c'+uid++;
+ return `<svg viewBox="0 -22 100 122" aria-hidden="true"${w?` width="${w}" height="${w*1.22}"`:''}><ellipse cx="54" cy="96" rx="38" ry="6" fill="#2b0512" opacity=".3"/>${TOP[(i+(i/6|0))%6](a,b)}<clipPath id="${id}"><path d="${p}"/></clipPath><path d="${p}" fill="${b}"/><g clip-path="url(#${id})"><path d="${p}" fill="${a}" transform="translate(-7 -6)"/><ellipse cx="28" cy="30" rx="13" ry="7" fill="#fff" opacity=".45" transform="rotate(-38 28 30)"/></g><g fill="#ff5c7a" opacity=".45"><circle cx="22" cy="66" r="6"/><circle cx="78" cy="66" r="6"/></g>${EYE[(i*3+(i/4|0))%4]}${MOU[(i+(i/5|0))%4]}</svg>`};
+
+/* звук */
+let ac;
+const tone=(f,t=0,l=.12,v=.12,w='triangle')=>{if(!S.snd)return;try{ac??=new AudioContext();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t;o.type=w;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+l);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+l)}catch{}};
+const tune=a=>a.forEach((f,i)=>tone(f,i*.11,.3,.16));
+
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const say=t=>{const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(say.t);say.t=setTimeout(()=>e.hidden=true,3500)};
+const party=()=>{if(calm)return;const c=['#ffc81f','#fff','#4fc3f7','#ff9ecb','#c2183f','#1748d1'];$('conf').innerHTML=Array.from({length:70},(_,i)=>`<i style="left:${rnd(100)}%;background:${c[i%6]};--x:${rnd(300)-150}px;--r:${rnd(1400)-700}deg;animation-delay:${rnd(500)}ms"></i>`).join('');clearTimeout(party.t);party.t=setTimeout(()=>$('conf').innerHTML='',3400)};
+
+/* круг */
+const turn=a=>{ang=a;$('bb').setAttribute('transform',`rotate(${a})`);$('bs').setAttribute('transform',`rotate(${a})`)};
+const layout=()=>{const W=$('stage').clientWidth,H=$('stage').clientHeight,n=S.p.length;if(!W||!H)return;
+ let sz=Math.min(W,H)*.15,rx,ry,pts,L;const e=n>18?.5:1,pw=v=>Math.sign(v)*Math.abs(v)**e;
+ for(let k=0;k<3;k++){const nm=Math.max(17,sz*.24);rx=W/2-Math.max(sz*.66,31)-6;ry=H/2-sz*.61-nm/2-4;pts=[];L=0;let q=null;
+  for(let j=0;j<=2880;j++){const t=j/1440*Math.PI-Math.PI/2,x=rx*pw(Math.cos(t)),y=ry*pw(Math.sin(t));if(q)L+=Math.hypot(x-q[0],y-q[1]);q=[x,y,L];pts.push(q)}
+  sz=Math.min(sz,L/n*.7,(L/n-Math.max(17,sz*.26))/1.27)}
+ sz=Math.max(sz,26);const nm=Math.max(13,Math.min(sz*.2,28)),gap=L/n;
+ pos=S.p.map((_,i)=>{const g=gap*i,j=Math.max(1,pts.findIndex(p=>p[2]>=g)),a=pts[j-1],b=pts[j],k=(g-a[2])/((b[2]-a[2])||1);return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]});
+ const nick=t=>gap<62?t.replace(/^Игрок (?=\d+$)/,'№ '):t;
+ $('seats').innerHTML=S.p.map((p,i)=>`<button class="seat${p.d?' done':''}" data-i="${i}" title="Выбрать: ${esc(p.n)}" style="left:${W/2+pos[i][0]}px;top:${H/2+pos[i][1]}px;width:${Math.max(gap*.96,sz)}px;font-size:${nm}px">${face(i,sz)}<b>${esc(nick(p.n))}</b>${p.s?`<i>${p.s}</i>`:''}</button>`).join('');
+ const tb=Math.max(120,2*Math.min(rx,ry)-sz*1.75);$('table').style.width=$('table').style.height=tb+'px';
+ const free=rx-sz*.6-tb/2,big=free>190,fs=Math.min(free/8.3,92);
+ for(const [id,s] of [['wt',-1],['wd',1]]){const e=$(id);e.hidden=!big;e.style.fontSize=fs+'px';e.style.left=W/2+s*(tb/2+free/2)+'px'}
+ $('ttl').style.display=big?'none':'';
+ let sd=7;const r=()=>(sd=sd*16807%2147483647)/2147483647,c=['#ffc81f','#ff9ecb','#4fc3f7','#fff'];
+ $('bits').innerHTML=Array.from({length:46},(_,i)=>{const x=r()*W,y=r()*H,a=r()*180,s=5+r()*Math.min(W,H)*.011;return i%3?`<rect x="${x}" y="${y}" width="${s*1.7}" height="${s*.7}" rx="1.5" fill="${c[i%4]}" opacity=".6" transform="rotate(${a} ${x} ${y})"/>`:`<circle cx="${x}" cy="${y}" r="${s*.5}" fill="${c[i%4]}" opacity=".6"/>`}).join('')};
+const hot=i=>document.querySelectorAll('.seat').forEach((e,j)=>e.classList.toggle('hot',j===i));
+
+const spin=()=>{if(spinning||$('dlg').open)return;const pool=S.p.map((p,i)=>p.d?-1:i).filter(i=>i>=0);if(!pool.length){S.ph='end';return draw()}
+ S.ph='idle';draw();spinning=true;$('spin').disabled=true;
+ const i=pool[rnd(pool.length)],deg=k=>Math.atan2(pos[k][1],pos[k][0])*180/Math.PI,a0=ang;
+ const a1=a0+360*(calm?0:5+rnd(2))+(((deg(i)-a0)%360)+360)%360,ms=calm?400:5200;let t0,last=-1;
+ const step=t=>{t0??=t;const k=Math.min((t-t0)/ms,1),a=a0+(a1-a0)*(1-(1-k)**3.4);turn(a);
+  let b=0,m=999;S.p.forEach((_,j)=>{const d=Math.abs(((deg(j)-a)%360+540)%360-180);if(d<m){m=d;b=j}});
+  if(k===1)b=i;if(b!==last){last=b;hot(b);tone(700,0,.05,.07,'square')}
+  if(k<1)return requestAnimationFrame(step);
+  turn(a1%360);tune([523,659,784,1047]);setTimeout(()=>{spinning=false;$('spin').disabled=false;choose(i)},calm?200:900)};
+ requestAnimationFrame(step)};
+const choose=i=>{S.cur=i;S.ph='pick';draw()};
+const deal=()=>{const k=S.kind;if(!S.deck[k].length)S.deck[k]=mix(S.list[k]);let c=S.deck[k].pop();S.mate=-1;
+ if(c.startsWith('+')){c=c.slice(1).trim();let m;do m=rnd(S.p.length);while(m===S.cur);S.mate=m}S.q=c};
+const take=k=>{$('conf').innerHTML='';S.kind=k;S.ph='card';deal();draw();tune(k==='t'?[392,523]:[523,392,659])};
+const finish=win=>{prev=JSON.stringify(S);const p=S.p[S.cur];p.d=true;if(win){p.s++;party();tune([659,784,1047,1319])}else tone(196,0,.4,.15);
+ S.ph=S.p.every(p=>p.d)?'end':'idle';if(S.ph==='end')party();draw()};
+
+/* таймер */
+let tm=0,till=0,tot=0,lastS=0;
+const stop=()=>{clearInterval(tm);tm=0;$('time').textContent='';$('bar').firstChild.style.transform='';$('time').hidden=true};
+const run=s=>{stop();tot=s*1000;till=Date.now()+tot;lastS=s;$('time').hidden=false;$('time').textContent=s;
+ tm=setInterval(()=>{const l=Math.max(0,till-Date.now()),c=Math.ceil(l/1000);$('bar').firstChild.style.transform=`scaleX(${l/tot})`;
+  if(c!==lastS){lastS=c;$('time').textContent=c;if(c&&c<=5)tone(880,0,.1)}
+  if(!l){clearInterval(tm);tm=0;$('time').textContent='Стоп!';tone(330,0,.8,.25,'sawtooth')}},100)};
+
+const draw=()=>{stop();const n=S.p.length,d=S.p.filter(p=>p.d).length;
+ for(const k of ['pick','card','end'])$(k).hidden=S.ph!==k;$('app').inert=S.ph!=='idle';
+ $('prog').textContent=`Круг ${S.round}: сыграли ${d} из ${n}`;$('undo').hidden=!prev;
+ $('bsnd').setAttribute('aria-pressed',S.snd);$('wav').style.display=S.snd?'':'none';$('mut').style.display=S.snd?'none':'';
+ layout();
+ if(S.ph==='pick'){$('pf').innerHTML=face(S.cur);$('pn').textContent=S.p[S.cur].n}
+ if(S.ph==='card'){const t=S.kind==='t';$('card').className='over '+S.kind;$('cf').innerHTML=face(S.cur);$('cn').textContent=S.p[S.cur].n;$('ck').textContent=t?'Правда':'Действие';$('mk').textContent=t?'?':'!';$('q').textContent=S.q.replace(/(^|\s)(\d+|[а-яё]{1,2}) /gi,'$1$2\u00a0');
+  $('ok').textContent=t?'Ответ принят':'Выполнено';$('swap').textContent=t?'Другой вопрос':'Другое задание';
+  $('mate').hidden=S.mate<0;if(S.mate>=0)$('mate').innerHTML=face(S.mate)+'<span>В паре: '+esc(S.p[S.mate].n)+'</span>'}
+ if(S.ph==='end'){const all=d===n,mx=Math.max(...S.p.map(p=>p.s));$('eh').textContent=all?`Круг ${S.round} сыгран!`:'Итоги';
+  $('rank').style.setProperty('--c',n<9?Math.min(n,4):Math.ceil(n/3));$('rank').innerHTML=S.p.map((p,i)=>[p,i]).sort((a,b)=>b[0].s-a[0].s||a[1]-b[1]).map(([p,i])=>`<li class="${mx&&p.s===mx?'win':''}">${face(i)}<span>${esc(p.n)}</span><em aria-label="Звёзд: ${p.s}">★ ${p.s}</em></li>`).join('');
+  $('next').textContent=all?'Следующий круг':'Вернуться к игре'}
+ save()};
+
+/* настройки */
+const MAX=30;let tab='p',buf={},cut=[];
+const NOTE={p:'Одно имя в строке, от 2 до 30 человек. Очки сохраняются по порядку строк.',t:'Один вопрос в строке.',d:'Одно задание в строке. Знак «+» в начале строки добавляет случайного напарника.'};
+const count=()=>{const c=lines('p').length;$('num').value=c;$('less').disabled=c<=2;$('more').disabled=c>=MAX};
+const resize=c=>{c=Math.max(2,Math.min(MAX,Math.round(c)||2));const l=lines('p');while(l.length>c)cut.push(l.pop());while(l.length<c)l.push(cut.pop()||'Игрок '+(l.length+1));buf.p=l.join('\n');show('p')};
+const show=k=>{tab=k;$('cnt').hidden=k!=='p';if(k==='p')count();$('area').value=buf[k];$('note').textContent=NOTE[k];$('note').className='';document.querySelectorAll('[role=tab]').forEach(e=>e.setAttribute('aria-selected',e.dataset.k===k))};
+const lines=k=>buf[k].split('\n').map(s=>s.trim()).filter(s=>s&&s!=='+');
+$('bset').onclick=()=>{if(spinning)return;cut=[];buf={p:S.p.map(p=>p.n).join('\n'),t:S.list.t.join('\n'),d:S.list.d.join('\n')};show('p');$('dlg').showModal()};
+document.querySelectorAll('[role=tab]').forEach(e=>e.onclick=()=>show(e.dataset.k));
+$('area').oninput=()=>{buf[tab]=$('area').value;if(tab==='p')count()};
+$('less').onclick=()=>resize(lines('p').length-1);$('more').onclick=()=>resize(lines('p').length+1);$('num').onchange=()=>resize(+$('num').value);
+$('def').onclick=()=>{cut=[];buf[tab]=({p:Array.from({length:Math.max(2,Math.min(MAX,lines('p').length))},(_,i)=>'Игрок '+(i+1)),t:T,d:D})[tab].join('\n');show(tab)};
+$('close').onclick=()=>$('dlg').close();
+$('save').onclick=()=>{const p=lines('p');const bad=(k,m)=>{show(k);$('note').textContent=m;$('note').className='bad'};
+ if(p.length<2||p.length>MAX)return bad('p',`Нужно от 2 до ${MAX} имён, сейчас ${p.length}.`);
+ for(const k of 'td')if(!lines(k).length)return bad(k,'Добавьте хотя бы одну строку.');
+ S.p=p.map((n,i)=>({n,s:S.p[i]?.s||0,d:S.p[i]?.d||false}));
+ for(const k of 'td'){const l=lines(k);if(l.join('\n')!==S.list[k].join('\n')){S.list[k]=l;S.deck[k]=[]}}
+ prev=null;$('dlg').close();draw();say('Сохранено')};
+
+$('spin').onclick=$('table').onclick=spin;
+$('seats').onclick=e=>{const b=e.target.closest('.seat');if(b&&!spinning)choose(+b.dataset.i)};
+$('undo').onclick=()=>{if(prev&&!spinning){const snd=S.snd;S=JSON.parse(prev);S.snd=snd;prev=null;draw()}};
+$('go-t').onclick=()=>take('t');$('go-d').onclick=()=>take('d');$('fate').onclick=()=>take(rnd(2)?'t':'d');
+$('back').onclick=()=>{S.ph=S.p.every(p=>p.d)?'end':'idle';draw()};
+$('again').onclick=()=>{S.ph='idle';if(S.p.every(p=>p.d)){S.ph='end';draw()}else spin()};
+$('ok').onclick=()=>finish(true);$('pass').onclick=()=>finish(false);$('swap').onclick=()=>{deal();draw()};
+$('t30').onclick=()=>run(30);$('t60').onclick=()=>run(60);
+$('bres').onclick=()=>{if(!spinning){S.ph='end';draw()}};
+$('next').onclick=()=>{if(S.p.every(p=>p.d)){S.round++;S.p.forEach(p=>p.d=false);prev=null}S.ph='idle';draw()};
+$('zero').onclick=()=>{prev=JSON.stringify(S);S.p.forEach(p=>{p.d=false;p.s=0});S.round=1;S.ph='idle';draw();say('Очки обнулены. Вернуть их можно кнопкой «Отменить ход».')};
+$('bsnd').onclick=()=>{S.snd=!S.snd;draw();tone(660)};
+$('bful').onclick=()=>{const no=()=>say('Здесь полный экран недоступен. Откройте игру в отдельной вкладке и нажмите F11.');
+ try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(no)}catch{no()}};
+/* после мыши и после настроек пробел снова крутит бутылку, а не нажимает последнюю кнопку */
+addEventListener('click',e=>{if(e.detail&&!$('dlg').open)document.activeElement?.blur?.()});
+$('dlg').addEventListener('close',()=>setTimeout(()=>document.activeElement?.blur?.()));
+addEventListener('keydown',e=>{if($('dlg').open||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+ const k=e.key,R=k==='ArrowRight'||k==='PageDown',L=k==='ArrowLeft'||k==='PageUp',sp=(k===' '||k==='Enter')&&!e.target.closest?.('button');
+ if(k==='Escape'){if(S.ph==='card'){S.ph='pick';draw()}else if(S.ph==='pick')$('back').click();return}
+ const id={idle:(R||sp)&&'spin',pick:R?'go-d':L&&'go-t',card:R||sp?'ok':L&&'swap',end:(R||sp)&&'next'}[S.ph];
+ if(id){e.preventDefault();$(id).click()}});
+
+const ro=new ResizeObserver(()=>{if(!spinning)layout()});
+const start=d=>{let l=null;try{l=JSON.parse(localStorage.getItem(KEY))}catch{}S=renew(good(d)?d:good(l)?l:fresh());turn(ang);draw();ro.observe($('stage'))};
+const h=window.claude?.hot;h?.snapshot?.(()=>S);
+h?.ready?h.ready(start):start(h?.data);
+}
+</script>
+</body>
+</html>
