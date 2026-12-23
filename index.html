@@ -154,7 +154,8 @@ dialog [role=tablist]{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 dialog [role=tab]{background:#dfeae4}dialog [aria-selected=true]{background:var(--floor);color:#fff}
 dialog textarea{width:100%;height:min(44vh,430px);font:500 17px/1.6 var(--txt);color:var(--ink);background:#f5faf7;border:2px solid #7fa594;border-radius:14px;padding:12px 14px;resize:vertical}
 #cnt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px;font-weight:700;font-size:18px}#cnt button{width:52px;height:52px;padding:0;font-size:28px;background:var(--floor);color:#fff}#cnt button:disabled{opacity:.35;cursor:default}#cnt input{width:84px;height:52px;text-align:center;font:900 24px/1 var(--big);color:var(--ink);background:#f5faf7;border:2px solid #7fa594;border-radius:14px;appearance:textfield;-moz-appearance:textfield}#cnt input::-webkit-inner-spin-button{display:none}#cnt input:focus-visible{outline:4px solid var(--blue);outline-offset:2px}#cnt small{font-size:15px;font-weight:500}
-#aip{display:grid;gap:12px;margin-bottom:16px}#aip[hidden]{display:none}#aip label{font-weight:700}#aip p{font-size:15px}#aip .chk{display:flex;align-items:center;gap:12px;font-size:18px;min-height:44px}#aion{width:26px;height:26px;accent-color:var(--floor);flex:none}#aimsg{background:#dfeae4;border-radius:12px;padding:10px 14px;font-weight:700}#aikey{display:grid;gap:8px}#akey{flex:1 1 200px;height:48px;font:500 16px var(--txt);color:var(--ink);background:#f5faf7;border:2px solid #7fa594;border-radius:14px;padding:0 14px}#akey:focus-visible{outline:4px solid var(--blue);outline-offset:2px}#aip a{color:var(--blue)}#aip textarea{height:92px;margin-top:-6px}dialog .row #kset{background:var(--floor);color:#fff}
+#aip{display:grid;gap:12px;margin-bottom:16px}#aip[hidden]{display:none}#aip label{font-weight:700}#aip p{font-size:15px}#aip .chk{display:flex;align-items:center;gap:12px;font-size:18px;min-height:44px}#aion{width:26px;height:26px;accent-color:var(--floor);flex:none}#aimsg{background:#dfeae4;border-radius:12px;padding:10px 14px;font-weight:700}#lvl{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#lvl legend{font-weight:700;padding:0;margin-bottom:6px}#lvl label{position:relative}#lvl input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}#lvl span{display:grid;place-items:center;min-height:52px;border-radius:14px;background:#dfeae4;font-size:18px}#lvl input:checked+span{background:var(--red);color:#fff}#lvl input:focus-visible+span{outline:4px solid var(--blue);outline-offset:2px}
+#aikey{display:grid;gap:8px}#akey{flex:1 1 200px;height:48px;font:500 16px var(--txt);color:var(--ink);background:#f5faf7;border:2px solid #7fa594;border-radius:14px;padding:0 14px}#akey:focus-visible{outline:4px solid var(--blue);outline-offset:2px}#aip a{color:var(--blue)}#aip textarea{height:92px;margin-top:-6px}dialog .row #kset{background:var(--floor);color:#fff}
 #note{margin:8px 0 14px;font-size:15px}#note.bad{color:#b3121f;font-weight:700}
 dialog .row{justify-content:flex-start}dialog .row button{background:#dfeae4}dialog .row #save{background:var(--floor);color:#fff}
 #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:14px;z-index:30;font-weight:700;text-align:center;max-width:calc(100vw - 32px)}
@@ -205,6 +206,8 @@ dialog .row{justify-content:flex-start}dialog .row button{background:#dfeae4}dia
  <div id="aip" hidden>
   <label class="chk" for="aion"><input type="checkbox" id="aion"> Вопросы и задания придумывает ИИ</label>
   <p id="aimsg" role="status"></p>
+  <fieldset id="lvl"><legend>Насколько смелые вопросы</legend>
+   <label><input type="radio" name="lvl" id="lv1" value="1"><span>Лайт</span></label><label><input type="radio" name="lvl" id="lv2" value="2"><span>Смело</span></label><label><input type="radio" name="lvl" id="lv3" value="3"><span>Остро</span></label></fieldset>
   <div id="aikey"><label for="akey">Ключ Claude API</label><div class="row"><input id="akey" type="password" autocomplete="off" spellcheck="false"><button id="kset">Подключить</button><button id="kdel">Удалить ключ</button></div>
    <p>Ключ создаётся на <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>, запросы платные. Он хранится только в этой вкладке и пропадёт, когда вы её закроете.</p></div>
   <label for="wish">Пожелания для ИИ</label><textarea id="wish" maxlength="400" placeholder="Например: больше про Новый год и детство, меньше про работу"></textarea>
@@ -217,51 +220,51 @@ dialog .row{justify-content:flex-start}dialog .row button{background:#dfeae4}dia
 
 <script>
 {
-const T=`Какое обещание ты даёшь себе каждый Новый год и ни разу не выполняешь?
-Какой самый странный подарок тебе дарили на Новый год?
-Как к тебе в детстве приходил Дед Мороз и кто им был на самом деле?
-Какой новогодний салат ты можешь есть до самого февраля?
-О чём ты попросишь Деда Мороза, если он точно исполнит?
-Кто из коллег сыграет лучшего Деда Мороза, а кто Снегурочку?
-Какой подарок ты хочешь получить в этом году? Намекай громче.
-Какая новогодняя история из твоей жизни самая смешная?
-Какой фильм ты пересматриваешь каждый Новый год?
-За какой поступок этого года Дед Мороз может оставить тебя без подарка?
-Какая твоя победа этого года прошла незамеченной? Расскажи о ней сейчас.
-Чем тебя удивила команда QALQAN ADVISORS в этом году?
-Что из старого года ты точно не берёшь в новый?
-Каким одним словом ты опишешь свой 2026 год?
-Чему ты хочешь научиться в 2027 году?
-Какого января ты после праздников начинаешь работать по-настоящему?
-Какой день этого года тебе хочется прожить ещё раз?
-За что ты хочешь сказать спасибо кому-то в этой комнате?
-Какую роль тебе давали на детских утренниках?
-Чего ты желаешь коллеге слева в 2027 году? Только честно.
-Какая рабочая привычка выдаёт тебя с головой?
-Каким было твоё первое впечатление о коллеге справа?
-Что ты на самом деле делаешь первые десять минут рабочего дня?
-Какое твоё сообщение однажды ушло не в тот чат?
-С кем из коллег ты поменяешься работой на один день и почему?
-Какую фразу из рабочих писем ты больше не можешь видеть?
-Какой рабочий провал ты теперь вспоминаешь со смехом?
-Мы снимаем фильм про ограбление банка. Кого из коллег ты берёшь в команду и на какую роль?
-Чему тебя научил кто-то из сидящих здесь?
-Какое совещание этого года можно было заменить одним сообщением?
-Какая чужая еда в общем холодильнике тебя искушала?
-Какая задача точно переедет у тебя в следующий год?
-Какое правило ты введёшь, если станешь директором на один день?
-Как ты изображаешь внимание, когда на созвоне скучно?
-К кому из коллег ты пойдёшь за советом, если всё пропало?
-Какой талант ты скрываешь от коллег?
-Какую фразу ты повторяешь так часто, что её знает весь офис?
-Как назывался бы сериал о нашем офисе?
-Какую песню ты поёшь, когда никто не слышит?
-Какую самую странную еду тебе довелось попробовать?
-Какое прозвище у тебя было в детстве?
-Чего ты боишься, хотя знаешь, что это глупо?
-Завтра ты выигрываешь миллиард. Придёшь ли ты на работу после праздников?
-Сколько будильников ты ставишь утром и на каком встаёшь?
-Что в последний раз рассмешило тебя до слёз?`.split('\n');
+const T=`Сколько твоих больничных в этом году были чистым враньём?
+Как часто ты пишешь «уже еду», лёжа в кровати?
+О ком из зала твоё первое впечатление было ужасным?
+Какую самую наглую ложь начальник от тебя проглотил?
+Кого из коллег ты никогда не отпустишь, а кого отправишь в отпуск навсегда?
+Чьё сообщение ты специально не открываешь, чтобы не отвечать?
+Была ли у тебя симпатия к кому-то с работы? Имя можно не называть, но мы будем гадать.
+Каким было твоё самое провальное свидание?
+Какую сплетню о себе тебе обиднее всего было услышать?
+Чью еду из общего холодильника ты съешь, если никто не узнает?
+Что ты гуглишь на работе, когда никто не видит?
+Кому в этом зале ты не дашь в долг и почему?
+Когда был твой последний визит на страницу бывшей любви?
+Твой первый поцелуй: это было кино или катастрофа? С подробностями.
+Какой поступок ты до сих пор скрываешь от родителей?
+Сколько часов в день ты работаешь на самом деле? Начальник, закройте уши.
+На каком совещании этого года ты мысленно уже лежишь на пляже?
+Кто из коллег врёт убедительнее всех? Приведи пример.
+Какое самое стыдное сообщение улетело от тебя не тому человеку?
+О ком из этого зала тебе пришлось резко поменять мнение?
+На что уходят твои деньги так глупо, что стыдно рассказать?
+Что ты делаешь первым делом, когда начальник уезжает?
+Кого ты заблокируешь первым: коллегу, родственника или бывшую любовь?
+Что ты говоришь человеку, когда его идея ужасна, а обижать нельзя?
+С кем из зала ты точно не поедешь в отпуск и почему?
+С кем из зала ты хочешь застрять в лифте, а с кем ни за что?
+Какую фразу ты думаешь про клиентов, но никогда не говоришь вслух?
+Признавайся: какой подарок ты без стыда кому-то передариваешь?
+Что в истории твоего браузера удивит начальника сильнее всего?
+За какой свой поступок на корпоративе тебе до сих пор стыдно?
+Кто из зала сыграет главную роль в фильме о любви, а кто злодея?
+Сколько длились твои самые короткие отношения и что пошло не так?
+Какую самую большую глупость тебе случалось делать ради любви?
+Чей звонок заставляет тебя закатывать глаза ещё до ответа?
+Как записан в твоём телефоне твой начальник?
+Какая фраза, случайно услышанная в офисе, до сих пор не даёт тебе покоя?
+Какая строчка в твоём резюме немного преувеличена?
+Конкуренты прямо сейчас предлагают тебе вдвое больше денег. Что ты ответишь?
+Какую чужую идею тебе случалось выдать за свою?
+Кому из зала ты завидуешь и в чём?
+Какая твоя привычка сведёт с ума любого, кто с тобой живёт?
+Какое сообщение от начальника испортит тебе новогоднюю ночь?
+Какое обещание на 2026 год тебе было приятнее всего нарушить?
+В чём ты делаешь вид, что разбираешься, хотя не понимаешь ничего?
+Кто в этом зале знает о тебе то, чего не знают остальные? Намекни, что это.`.split('\n');
 const D=`Прочитай стихотворение так, будто тебе пять лет и перед тобой Дед Мороз.
 Скажи тост за QALQAN ADVISORS, в котором есть слова «дедлайн», «мандарин» и «любовь».
 Спой новогоднюю песню голосом уставшего робота.
@@ -313,11 +316,11 @@ const $=i=>document.getElementById(i),KEY='pid-game-1',calm=matchMedia('(prefers
 const rnd=n=>Math.floor(Math.random()*n);
 const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const fresh=()=>({v:1,p:N.map(n=>({n,s:0,d:false})),round:1,ny:1,ph:'intro',cur:-1,kind:'t',q:'',mate:-1,deck:{t:[],d:[]},list:{t:T,d:D},snd:true,pool:{t:[],d:[]},seen:[],ai:{on:true,wish:''},src:'list',wait:false});
+const fresh=()=>({v:1,p:N.map(n=>({n,s:0,d:false})),round:1,ny:1,ph:'intro',cur:-1,kind:'t',q:'',mate:-1,deck:{t:[],d:[]},list:{t:T,d:D},snd:true,pool:{t:[],d:[]},seen:[],ai:{on:true,wish:'',lvl:2},src:'list',wait:false});
 const good=s=>s&&s.v===1&&Array.isArray(s.p)&&s.p.length>1&&s.list&&s.deck;
 /* у кого сохранён прежний исходный список, тот получает новый; свои правки не трогаем */
 const hash=a=>{let v=0;for(const c of a.join('\n'))v=(Math.imul(v,31)+c.charCodeAt(0))>>>0;return v};
-const renew=s=>{for(const [k,o,n] of [['t',[4052673027, 806334134],T],['d',[3587240054, 63053177],D]])if(o.includes(hash(s.list[k]))){s.list[k]=n;s.deck[k]=[]}if(!s.pool){s.pool={t:[],d:[]};s.seen=[];s.ai={on:true,wish:''};s.src='list';s.wait=false}if(!s.ny){s.ny=1;if(s.ph==='idle')s.ph='intro'}return s};
+const renew=s=>{for(const [k,o,n] of [['t',[4052673027, 806334134, 3558203475],T],['d',[3587240054, 63053177],D]])if(o.includes(hash(s.list[k]))){s.list[k]=n;s.deck[k]=[]}if(!s.pool){s.pool={t:[],d:[]};s.seen=[];s.ai={on:true,wish:''};s.src='list';s.wait=false}if(!s.ai.lvl){s.ai.lvl=2;s.pool={t:[],d:[]}}if(!s.ny){s.ny=1;if(s.ph==='idle')s.ph='intro'}return s};
 let S=fresh(),prev=null,ang=-35,pos=[],spinning=false;
 
 /* персонажи */
@@ -421,22 +424,31 @@ const key=()=>{if(inClaude)return'';try{return sessionStorage.getItem('pid-api-k
 const setKey=v=>{key.v=v;try{v?sessionStorage.setItem('pid-api-key',v):sessionStorage.removeItem('pid-api-key')}catch{}};
 const aiReady=()=>!!sample||!!key(),aiOn=()=>S.ai.on&&aiReady()&&Date.now()>pauseTo;
 /* запасной фильтр: если ИИ всё же выйдет за рамки, такая строка не попадёт на экран */
-const BAD=/секс|интим|эроти|раздев|разде[тн]|гол(ый|ая|ым|ой|ышом)(?=[\s.,!?]|$)|стриптиз|нижне[ем] бель|поцел|целу[йе]|любовни|измен(а|ял|ил|щик)|алкогол|водк|виск[иа]|пив[оа](?=[\s.,!?]|$)|выпей|выпить залпом|напил|пьян|нарко|куре|курит|сигарет|политик|президент страны|религи|намаз|церк|мечет|национальност|зарплат|(?<![а-яё])оклад|убий|убил|оруж|суицид|самоуб|блев|туалет|улиц|балкон|подоконник|прыг|кувыр|сальто|отожми|отжим|встань на (?:стул|стол)|залез|приседа/i;
+const BAD=/секс|интим|эроти|раздев|разде[тн]|гол(ый|ая|ым|ой|ышом)(?=[\s.,!?]|$)|стриптиз|нижне[ем] бель|любовни[кц]|нарко|алкогол|водк|виск[иа]|пив[оа](?=[\s.,!?]|$)|выпей|выпить залпом|напил|пьян|курит|сигарет|политик[аиуо](?= стран|$)|президент страны|религи|намаз|церк|мечет|национальност|убий|убил|оруж|суицид|самоуб|беремен|аборт|диагноз|толст|жирн/i;
+const SOFT=/поцел|целу[йе]|измен(а|ял|ил|щик)|зарплат|(?<![а-яё])оклад|блев|туалет|улиц|балкон|подоконник|прыг|кувыр|сальто|отожми|отжим|встань на (?:стул|стол)|залез|приседа|обними|сядь на колени/i;
+/* насколько смелые вопросы: 1 лайт, 2 смело, 3 остро */
+const LVL={1:`Тон: добрый и безобидный. На вопросы легко ответить с улыбкой. Темы: Новый год, работа, привычки, детство, смешные случаи.`,
+2:`Тон: дерзкий, с подвохом. Человек должен на секунду замолчать, а зал сказать «О-о-о!» и засмеяться. Никаких беззубых вопросов вроде «какой твой любимый салат» или «о чём ты мечтаешь».
+Темы вопросов вперемешку: враньё начальнику и прогулы; мелкие грехи в офисе; кого из зала человек выберет или не выберет и почему; неловкие и стыдные случаи; зависть, лень, жадность; провальные свидания, симпатии, первый поцелуй, бывшие (легко и с юмором); секреты телефона и браузера.
+Уровень остроты, примеры для ориентира, не копируй: «Сколько твоих больничных в этом году были чистым враньём?», «С кем из зала ты точно не поедешь в отпуск и почему?», «Когда был твой последний визит на страницу бывшей любви?».`,
+3:`Тон: очень острый, на грани, но без пошлости. От вопроса краснеют, а зал не может дождаться ответа. Каждый вопрос требует признания или выбора, от которого нельзя отшутиться одним словом.
+Темы вопросов вперемешку: симпатии и флирт на работе; свидания, ревность, бывшие, поцелуи; ложь, которая так и не раскрылась; самые стыдные поступки; тайное мнение о начальстве и о людях в зале; деньги, жадность, зависть; что человек скрывает от родителей, партнёра, коллег. Минимум в 3 вопросах из 8 нужно выбрать кого-то из зала и объяснить почему.
+Уровень остроты, примеры для ориентира, не копируй: «Кто из зала способен разбить тебе сердце и почему?», «Какая твоя ложь начальнику до сих пор не раскрыта?», «Кому из бывших ты напишешь в новогоднюю ночь, если никто не осудит?».`};
 const rules=()=>`Ты придумываешь вопросы и задания для игры «Правда или действие». Это новогодний корпоратив компании QALQAN ADVISORS в Казахстане. Играют коллеги 20-40 лет, все сидят в одном помещении, карточку видит весь зал, рядом может быть начальник.
 
 Придумай 8 вопросов для «Правды» и 8 заданий для «Действия».
 
-Вопросы:
-- весёлые, живые и конкретные, на них легко ответить за полминуты; можно слегка подколоть, но человеку не должно быть стыдно или больно;
-- темы вперемешку: Новый год, работа и офис, привычки, детство, смешные случаи, мечты, коллеги по-доброму.
+${LVL[S.ai.lvl]||LVL[2]}
+
+Вопросы: каждый про конкретную ситуацию, без общих слов. Ответ занимает до полминуты.
 
 Задания:
 - лёгкие, до 40 секунд, их выполнит любой человек в праздничной одежде, стоя или сидя на месте;
 - только в помещении; из предметов нужны максимум телефон, лист, ручка или то, что лежит на столе;
-- актёрские, голосовые, мимические, словесные, на смекалку, с участием зала;
+- актёрские, голосовые, мимические, словесные, на смекалку, с участием зала; смешные и дерзкие в том же тоне, но физически простые (пародия, признание, оправдание перед начальником, сцена из сериала);
 - примерно 2 из 8 для двоих: у них pair=true, обращайся на «вы» («Сыграйте...», «Придумайте...»).
 
-Нельзя: пошлость, секс и личная жизнь, поцелуи и объятия, раздевание, алкоголь и курение, политика, религия, национальность, зарплаты, внешность и вес, болезни, ссоры в семье, оскорбления, насилие, незаконное; бег, прыжки, приседания, отжимания, стояние на мебели, выход из комнаты; еда на скорость; звонки и сообщения посторонним; чтение чужой переписки; просьбы сказать плохое о коллеге.
+Нельзя ни на каком уровне: секс и намёки на него, раздевание, обсуждение тела, внешности и веса, политика, религия, национальность, болезни, беременность, семейные трагедии, оскорбления, насилие, алкоголь, курение, наркотики, преступления. В заданиях ещё нельзя: поцелуи, объятия и касания; бег, прыжки, приседания, отжимания, стояние на мебели, выход из комнаты; еда на скорость; звонки и сообщения посторонним; чтение чужой переписки; просьбы оскорбить коллегу.
 
 Язык: простой русский, на «ты», одно-два коротких предложения, до 110 знаков. Пиши так, чтобы подходило и мужчине, и женщине: без форм вроде «сделал(а)». Не упоминай имена. Не нумеруй.`;
 const ask=()=>rules()+(S.ai.wish?`\n\nПожелание ведущего (учти его, если оно не нарушает правила выше): ${S.ai.wish.slice(0,400)}`:'')+(S.seen.length?`\n\nЭто уже было, не повторяй ни дословно, ни по смыслу:\n${[...S.seen,...S.pool.t,...S.pool.d].slice(-60).map(x=>'- '+x).join('\n')}`:'');
@@ -449,10 +461,12 @@ const viaKey=async()=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),
 const why=e=>{const m=String(e?.message||'');if(e?.code==='not_granted')return'Доступ к ИИ не разрешён. Игра берёт вопросы из готового списка.';if(e?.code==='rate_limited'||e?.status===429)return'ИИ просит паузу. Пока вопросы из готового списка.';
  if(e?.status===401||e?.status===403)return'Ключ не подошёл. Проверьте, что он скопирован целиком.';if(/credit|billing/i.test(m))return'На счёте API нет денег. Пополните его и попробуйте снова.';if(e?.status>=500)return'Сервис ИИ сейчас перегружен. Пока вопросы из готового списка.';return'ИИ не ответил. Проверьте интернет. Пока вопросы из готового списка.'};
 /* один запрос за раз, 8 вопросов и 8 заданий про запас */
-const fill=()=>busy??=(async()=>{aiMsg='ИИ придумывает вопросы...';aiShow();try{
+let fillNo=0;
+const fill=()=>busy??=(async()=>{const no=fillNo;aiMsg='ИИ придумывает вопросы...';aiShow();try{
   const o=sample?await sample.json(ask()+'\n\nОтветь только JSON: {"truths":["..."],"dares":[{"text":"...","pair":false}]}',{cache:false}):await viaKey();
-  const had=new Set([...S.seen,...S.pool.t,...S.pool.d].map(x=>x.replace(/^\+\s*/,'').toLowerCase())),ok=x=>typeof x==='string'&&x.trim().length>9&&x.length<190&&!BAD.test(x)&&!had.has(x.trim().toLowerCase())&&had.add(x.trim().toLowerCase());
-  const t=(o?.truths||[]).filter(ok).map(x=>x.trim()),d=(o?.dares||[]).filter(x=>ok(x?.text)).map(x=>(x.pair?'+ ':'')+x.text.trim().replace(/^\+\s*/,''));
+  if(no!==fillNo){setTimeout(()=>{if(aiOn()&&S.ph!=='intro')fill()});return false}
+  const had=new Set([...S.seen,...S.pool.t,...S.pool.d].map(x=>x.replace(/^\+\s*/,'').toLowerCase())),ok=(x,dare)=>typeof x==='string'&&x.trim().length>9&&x.length<190&&!BAD.test(x)&&(S.ai.lvl>1&&!dare||!SOFT.test(x))&&!had.has(x.trim().toLowerCase())&&had.add(x.trim().toLowerCase());
+  const t=(o?.truths||[]).filter(x=>ok(x)).map(x=>x.trim()),d=(o?.dares||[]).filter(x=>ok(x?.text,1)).map(x=>(x.pair?'+ ':'')+x.text.trim().replace(/^\+\s*/,''));
   if(!t.length&&!d.length)throw{message:'пусто'};
   S.pool.t.push(...t);S.pool.d.push(...d);aiMsg=`ИИ подключён. В запасе вопросов: ${S.pool.t.length}, заданий: ${S.pool.d.length}.`;save();return true
  }catch(e){aiMsg=why(e);pauseTo=Date.now()+(e?.code==='not_granted'||e?.status===401||e?.status===403?36e5:30000);return false}finally{busy=null;aiShow()}})();
@@ -490,7 +504,7 @@ const count=()=>{const c=lines('p').length;$('num').value=c;$('less').disabled=c
 const resize=c=>{c=Math.max(2,Math.min(MAX,Math.round(c)||2));const l=lines('p');while(l.length>c)cut.push(l.pop());while(l.length<c)l.push(cut.pop()||'Игрок '+(l.length+1));buf.p=l.join('\n');show('p')};
 const show=k=>{tab=k;const ai=k==='ai';$('aip').hidden=!ai;$('area').hidden=$('note').hidden=$('def').hidden=ai;$('cnt').hidden=k!=='p';document.querySelectorAll('[role=tab]').forEach(e=>e.setAttribute('aria-selected',e.dataset.k===k));if(ai)return;if(k==='p')count();$('area').value=buf[k];$('note').textContent=NOTE[k];$('note').className='';document.querySelectorAll('[role=tab]').forEach(e=>e.setAttribute('aria-selected',e.dataset.k===k))};
 const lines=k=>buf[k].split('\n').map(s=>s.trim()).filter(s=>s&&s!=='+');
-const openSet=k=>{if(spinning)return;cut=[];buf={p:S.p.map(p=>p.n).join('\n'),t:S.list.t.join('\n'),d:S.list.d.join('\n')};$('aion').checked=S.ai.on;$('wish').value=S.ai.wish;$('akey').value='';aiShow();show(k);$('dlg').showModal()};
+const openSet=k=>{if(spinning)return;cut=[];buf={p:S.p.map(p=>p.n).join('\n'),t:S.list.t.join('\n'),d:S.list.d.join('\n')};$('aion').checked=S.ai.on;$('wish').value=S.ai.wish;$('lv'+(S.ai.lvl||2)).checked=true;$('akey').value='';aiShow();show(k);$('dlg').showModal()};
 $('bset').onclick=()=>openSet('p');
 $('kset').onclick=async()=>{const v=$('akey').value.trim();if(!v){aiMsg='Вставьте ключ в поле.';return aiShow()}setKey(v);$('akey').value='';pauseTo=0;S.ai.on=$('aion').checked=true;if(!await fill()&&/не подошёл/.test(aiMsg))setKey('');aiShow()};
 $('kdel').onclick=()=>{setKey('');aiMsg='Ключ удалён.';aiShow()};
@@ -504,7 +518,7 @@ $('save').onclick=()=>{const p=lines('p');const bad=(k,m)=>{show(k);$('note').te
  for(const k of 'td')if(!lines(k).length)return bad(k,'Добавьте хотя бы одну строку.');
  S.p=p.map((n,i)=>({n,s:S.p[i]?.s||0,d:S.p[i]?.d||false}));
  for(const k of 'td'){const l=lines(k);if(l.join('\n')!==S.list[k].join('\n')){S.list[k]=l;S.deck[k]=[]}}
- const w=$('wish').value.trim();if(w!==S.ai.wish){S.ai.wish=w;S.pool={t:[],d:[]};aiMsg=''}S.ai.on=$('aion').checked;if(S.ai.on)pauseTo=0;
+ const w=$('wish').value.trim(),lv=+document.querySelector('[name=lvl]:checked').value;if(w!==S.ai.wish||lv!==S.ai.lvl){S.ai.wish=w;S.ai.lvl=lv;fillNo++;S.pool={t:[],d:[]};aiMsg=''}S.ai.on=$('aion').checked;if(S.ai.on)pauseTo=0;
  prev=null;$('dlg').close();draw();aiShow();say('Сохранено');if(S.ph!=='intro'&&aiOn()&&!S.pool.t.length)fill()};
 
 $('spin').onclick=$('table').onclick=spin;
